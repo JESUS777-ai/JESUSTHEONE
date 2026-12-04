@@ -185,12 +185,13 @@ function createMcpServer() {
       inputSchema: {
         source: z.string().min(1).max(100000),
         instruction: z.string().min(1).max(5000),
-        format: z.enum(["code", "text"]).optional()
+        format: z.enum(["code", "text"]).optional(),
+        maxIterations: z.number().int().min(1).max(3).optional()
       }
     },
-    async ({ source, instruction, format = "code" }) => {
+    async ({ source, instruction, format = "code", maxIterations = 2 }) => {
       try {
-        return output(await proposeRewrite({ source, instruction, format }));
+        return output(await proposeRewrite({ source, instruction, format, maxIterations }));
       } catch (error) {
         return output({ error: error instanceof Error ? error.message : "AI rewrite proposal failed" });
       }
