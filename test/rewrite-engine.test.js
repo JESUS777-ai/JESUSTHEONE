@@ -75,3 +75,41 @@ test("does not expose provider response bodies on HTTP errors", async () => {
     error => error.message === "AI rewrite provider returned HTTP 401" && !error.message.includes("secret")
   );
 });
+
+
+
+test("AI proposer uses evaluator feedback for a bounded refinement pass", async () => {
+  const requestBodies = [];
+  const candidates = ["export const answer = 2;", "export const answer = 2;\n"];
+  const result = await proposeRewrite({
+    source: "export const answer = 1;\n",
+    instruction: "Change the answer to 2",
+    model: "test-model",
+    apiKey: "test-secret",
+    maxIterations: 2,
+    fetchImpl: async (_url, options) => {
+      requestBodies.push(JSON.parse(options.body));
+      return { ok: true, json: async () => ({ output_text: candidates.shift() }) };
+    },
+  });
+  assert.equal(result.attempts.length, 2);
+  assert.equal(result.attempts[0].verdict, "needs-review");
+  assert.equal(result.evaluation.verdict, "eligible-for-human-review");
+  assert.equal(result.converged, true);
+  assert.match(requestBodies[1].input, /Evaluator feedback to address/);
+  assert.equal(result.promotion.automatic, false);
+});
+
+test("AI proposer rejects more than three refinement iterations", async () => {
+  await assert.rejects(
+    proposeRewrite({
+      source: "x\n",
+      instruction: "Improve",
+      model: "test-model",
+      apiKey: "test-secret",
+      maxIterations: 4,
+      fetchImpl: async () => { throw new Error("must not call provider"); },
+    }),
+    /maxIterations/
+  );
+});
