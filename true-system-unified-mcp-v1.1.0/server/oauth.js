@@ -38,8 +38,9 @@ function verify(token, expectedType = "access") {
   } catch { return null; }
 }
 
-export function isOAuthAccessTokenValid(token) {
-  return !!verify(token, "access");
+export function isOAuthAccessTokenValid(token, expectedAudience) {
+  const payload = verify(token, "access");
+  return !!payload && (!expectedAudience || payload.aud === expectedAudience);
 }
 
 const html = (title, body) => `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{font:16px system-ui;background:#f6f6f6;color:#171717;margin:0;padding:24px}.card{max-width:440px;margin:8vh auto;background:white;border-radius:18px;padding:28px;box-shadow:0 8px 36px #0001}input,button{box-sizing:border-box;width:100%;padding:14px;border-radius:10px;font:inherit;margin-top:12px}input{border:1px solid #bbb}button{border:0;background:#111;color:white;font-weight:650}small{color:#666}</style><main class="card"><h2>${title}</h2>${body}</main></html>`;
