@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 const GROK_CALLBACK = "https://grok.com/connectors-oauth-exchange-code/";
 const clients = new Map();
 const authCodes = new Map();
+const pendingApprovals = new Map();
 const revokedJti = new Set();
 const encoder = new TextEncoder();
 
@@ -91,28 +92,36 @@ export function mountOAuth(app, publicBase) {
     if (q.response_type !== "code" || q.code_challenge_method !== "S256" || !/^[A-Za-z0-9_-]{43,128}$/.test(q.code_challenge || "")) return c.text("Authorization Code + PKCE (S256) is required.", 400);
     if (q.scope && q.scope.split(/\s+/).some(s => s !== "mcp:read")) return c.text("Unsupported scope.", 400);
     if (!process.env.MCP_OAUTH_PASSPHRASE) return c.text("OAuth is not enabled yet. Add MCP_OAUTH_PASSPHRASE to the Railway service variables, then redeploy.", 503);
-    const form = `<p>Approve read-only access to TRUE System + Scripture?</p><p><small>Grok will be able to look up and search Bible passages. No write actions are exposed.</small></p><form method="post" action="/authorize"><input type="hidden" name="client_id" value="${encodeURIComponent(q.client_id)}"><input type="hidden" name="redirect_uri" value="${encodeURIComponent(q.redirect_uri)}"><input type="hidden" name="state" value="${encodeURIComponent(q.state || "")}"><input type="hidden" name="code_challenge" value="${encodeURIComponent(q.code_challenge)}"><input type="hidden" name="resource" value="${encodeURIComponent(q.resource || issuer + "/mcp")}"><label>Owner approval passphrase</label><input type="password" name="passphrase" autocomplete="current-password" required><button type="submit">Approve Grok connection</button></form>`;
+    const approvalId = crypto.randomBytes(24).toString("base64url");
+    pendingApprovals.set(approvalId, {
+      clientId: q.client_id, redirectUri: q.redirect_uri, state: q.state || "",
+      challenge: q.code_challenge, resource: q.resource || issuer + "/mcp",
+      expiresAt: Date.now() + 10 * 60 * 1000
+    });
+    const form = `<p>Approve read-only access to TRUE System + Scripture?</p><p><small>Grok will be able to look up and search Bible passages. No write actions are exposed.</small></p><form method="post" action="/authorize"><input type="hidden" name="approval_id" value="${approvalId}"><label>Owner approval passphrase</label><input type="password" name="passphrase" autocomplete="current-password" required><button type="submit">Approve Grok connection</button></form>`;
     return c.html(html("Connect Grok to Scripture", form));
   });
 
   app.post("/authorize", async (c) => {
     const form = await c.req.parseBody();
-    const clientId = String(form.client_id || "");
-    const redirectUri = String(form.redirect_uri || "");
-    const client = clients.get(clientId);
-    if (!client || redirectUri !== GROK_CALLBACK || !client.redirectUris.includes(redirectUri)) return c.text("Invalid OAuth request.", 400);
+    const approvalId = String(form.approval_id || "");
+    const approval = pendingApprovals.get(approvalId);
+    pendingApprovals.delete(approvalId);
+    if (!approval || approval.expiresAt < Date.now()) return c.text("Approval session expired. Restart the Grok connection.", 400);
+    const client = clients.get(approval.clientId);
+    if (!client || approval.redirectUri !== GROK_CALLBACK || !client.redirectUris.includes(approval.redirectUri)) return c.text("Invalid OAuth request.", 400);
     if (!process.env.MCP_OAUTH_PASSPHRASE || !safeEqual(String(form.passphrase || ""), process.env.MCP_OAUTH_PASSPHRASE)) {
       return c.html(html("Approval not granted", '<p>That passphrase did not match. No access was granted.</p><a href="/health">Close</a>'), 401);
     }
     const code = crypto.randomBytes(32).toString("base64url");
     authCodes.set(code, {
-      clientId, redirectUri, challenge: String(form.code_challenge || ""),
-      resource: String(form.resource || issuer + "/mcp"),
+      clientId: approval.clientId, redirectUri: approval.redirectUri, challenge: approval.challenge,
+      resource: approval.resource,
       expiresAt: Date.now() + 5 * 60 * 1000
     });
-    const dest = new URL(redirectUri);
+    const dest = new URL(approval.redirectUri);
     dest.searchParams.set("code", code);
-    if (form.state) dest.searchParams.set("state", String(form.state));
+    if (approval.state) dest.searchParams.set("state", approval.state);
     return c.redirect(dest.toString(), 302);
   });
 
