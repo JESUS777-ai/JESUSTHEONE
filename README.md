@@ -1,6 +1,6 @@
 # JESUSTHEONE — TRUE System Scripture MCP
 
-Version 1.2.0 adds a guarded adaptive rewrite evaluation layer to the Scripture MCP service.
+Version 1.2.0 adds a guarded AI-assisted rewrite proposal and evaluation layer to the Scripture MCP service.
 
 ## Capabilities
 
@@ -15,7 +15,7 @@ Version 1.2.0 adds a guarded adaptive rewrite evaluation layer to the Scripture 
 
 The proposal tool can ask a configured OpenAI model to generate a candidate, and the evaluator checks it. Neither tool executes candidate code, writes files, changes model weights, or deploys releases. It checks proposed changes for a small set of risky patterns, new placeholders, empty/no-op candidates, excessive size growth, and missing final newlines.
 
-A passing result means only that a candidate is eligible for human review. It is not proof of correctness or security. Run unit, integration, regression, and security tests; inspect the diff; obtain human approval; and retain a rollback path before promotion.
+The proposal adapter requires both `OPENAI_API_KEY` and `OPENAI_MODEL` at runtime. The Railway services currently do not expose those variables, so AI proposal generation will remain unavailable until the owner configures them securely. A passing result means only that a candidate is eligible for human review. It is not proof of correctness or security. Run unit, integration, regression, and security tests; inspect the diff; obtain human approval; and retain a rollback path before promotion.
 
 ## Setup
 
