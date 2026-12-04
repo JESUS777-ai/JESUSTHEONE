@@ -48,6 +48,8 @@ const html = (title, body) => `<!doctype html><html lang="en"><meta name="viewpo
 
 export function mountOAuth(app, publicBase) {
   const issuer = publicBase.replace(/\/$/, "");
+  const configuredClientId = process.env.MCP_GROK_CLIENT_ID || "";
+  if (configuredClientId) clients.set(configuredClientId, { redirectUris: [GROK_CALLBACK], name: "Grok web connector", createdAt: Date.now() });
   const oauthConfig = {
     issuer,
     authorization_endpoint: issuer + "/authorize",
