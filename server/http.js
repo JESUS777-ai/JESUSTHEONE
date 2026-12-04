@@ -41,7 +41,7 @@ function isValidToken(token) {
 }
 function extractBearer(authHeader) {
   if (!authHeader || typeof authHeader !== "string") return "";
-  const m = authHeader.match(/^Bearer\\s+(.+)$/i);
+  const m = authHeader.match(/^Bearer\s+(.+)$/i);
   return m ? m[1].trim() : "";
 }
 
@@ -113,9 +113,9 @@ function createMcpServer() {
     description: "Read-only lookup of a passage by reference, such as John 3:16 or Psalm 23. Uses the bundled World English Bible Updated (WEBU) text.",
     inputSchema: { reference: z.string().min(2).max(100) }
   }, async ({ reference }) => {
-    const m = reference.trim().match(/^([1-3]?\\s*[A-Za-z]+)\\s+(\\d+)(?::(\\d+)(?:-(\\d+))?)?$/i);
+    const m = reference.trim().match(/^([1-3]?\s*[A-Za-z]+)\s+(\d+)(?::(\d+)(?:-(\d+))?)?$/i);
     if (!m) return output({ error: "Use a reference such as John 3:16, Genesis 1, or 1 John 4:7-9." });
-    const book = m[1].replace(/\\s+/g, " ").toLowerCase();
+    const book = m[1].replace(/\s+/g, " ").toLowerCase();
     const chapter = Number(m[2]), start = m[3] ? Number(m[3]) : null, end = m[4] ? Number(m[4]) : start;
     const rows = CORPUS_ROWS.filter(v => String(v.book).toLowerCase() === book && Number(v.chapter) === chapter &&
       (start === null || (Number(v.verse) >= start && Number(v.verse) <= end)));
@@ -141,7 +141,7 @@ function createMcpServer() {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
     try {
-      const response = await fetch(`${base.replace(/\\/$/, "")}/api/security`, {
+      const response = await fetch(`${base.replace(/\/$/, "")}/api/security`, {
         headers: { accept: "application/json" }, signal: controller.signal
       });
       const body = await response.text();
