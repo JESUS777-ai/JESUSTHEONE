@@ -1,16 +1,17 @@
 {
-  "name": "mcp-test",
-  "version": "1.0.0",
-  "main": "index.js",
+  "name": "jesustheone-true-system",
+  "version": "1.2.0",
+  "main": "server/http.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test",
+    "test:rewrite": "node --test test/rewrite-engine.test.js",
     "start:http": "node server/http.js",
     "install:scripture": "node scripts/install-scripture.mjs"
   },
-  "keywords": [],
+  "keywords": ["mcp", "scripture", "true-system", "rewrite-engine"],
   "author": "",
   "license": "ISC",
-  "description": "",
+  "description": "TRUE System Scripture MCP with guarded adaptive rewrite evaluation",
   "dependencies": {
     "@hono/node-server": "^1.0.0",
     "@modelcontextprotocol/sdk": "^1.25.2",
