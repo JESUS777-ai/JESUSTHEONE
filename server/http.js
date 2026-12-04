@@ -9,6 +9,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 import { evaluateRewrite, rewritePolicy } from "../lib/rewrite-engine.js";
+import { proposeRewrite } from "../lib/rewrite-proposer.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -175,6 +176,26 @@ function createMcpServer() {
     name: "true-system-scripture",
     version: "1.0.0"
   });
+
+  server.registerTool(
+    "rewrite_propose",
+    {
+      title: "Propose and evaluate an AI rewrite",
+      description: "Use the configured OpenAI model to propose a code/text rewrite, then statically evaluate it. The candidate is returned for review only: it is never executed, written, committed, or deployed.",
+      inputSchema: {
+        source: z.string().min(1).max(100000),
+        instruction: z.string().min(1).max(5000),
+        format: z.enum(["code", "text"]).optional()
+      }
+    },
+    async ({ source, instruction, format = "code" }) => {
+      try {
+        return output(await proposeRewrite({ source, instruction, format }));
+      } catch (error) {
+        return output({ error: error instanceof Error ? error.message : "AI rewrite proposal failed" });
+      }
+    }
+  );
 
   server.registerTool(
     "rewrite_evaluate",
@@ -383,7 +404,7 @@ app.use("/mcp", async (c, next) => {
 
 app.get("/health", (c) => c.json({
   status: "ok",
-  tools: ["scripture_lookup", "scripture_search", "true_system_status", "rewrite_evaluate", "rewrite_policy"],
+  tools: ["scripture_lookup", "scripture_search", "true_system_status", "rewrite_propose", "rewrite_evaluate", "rewrite_policy"],
   corpus: fs.existsSync(CORPUS) ? "installed" : "missing",
   true_system_configured: !!process.env.TRUE_SYSTEM_URL,
   auth: AUTH_DISABLED ? "disabled" : "bearer",
