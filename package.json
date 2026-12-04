@@ -1,21 +1,20 @@
 {
-  "name": "mcp-test",
-  "version": "1.0.0",
-  "main": "index.js",
+  "name": "true-system-scripture-mcp",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "main": "server/http.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node server/http.js",
     "start:http": "node server/http.js",
-    "install:scripture": "node scripts/install-scripture.mjs"
+    "test": "node --test",
+    "verify:corpus": "node scripts/verify-corpus.mjs"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
+  "engines": { "node": ">=20" },
   "dependencies": {
     "@hono/node-server": "^1.0.0",
     "@modelcontextprotocol/sdk": "^1.25.2",
     "hono": "^4.0.0",
     "zod": "^3.25.76"
-  },
-  "type": "module"
+  }
 }
