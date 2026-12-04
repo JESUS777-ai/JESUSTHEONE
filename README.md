@@ -7,7 +7,7 @@ Version 1.2.0 adds a guarded AI-assisted rewrite proposal and evaluation layer t
 - `scripture_lookup`: read-only lookup in the bundled WEBU Scripture corpus.
 - `scripture_search`: read-only phrase search in the bundled corpus.
 - `true_system_status`: read-only check of the configured TRUE System security endpoint.
-- `rewrite_propose`: ask the configured OpenAI model for a rewrite candidate and statically evaluate it.
+- `rewrite_propose`: ask the configured OpenAI model for a rewrite candidate, score it, and optionally refine it using evaluator feedback for up to three bounded iterations.
 - `rewrite_evaluate`: statically evaluate a proposed text/code rewrite.
 - `rewrite_policy`: return the rewrite workflow and safety requirements.
 
