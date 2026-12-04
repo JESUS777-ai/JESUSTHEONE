@@ -8,6 +8,7 @@ import { serve } from "@hono/node-server";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
+import { evaluateRewrite, rewritePolicy } from "../lib/rewrite-engine.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -174,6 +175,34 @@ function createMcpServer() {
     name: "true-system-scripture",
     version: "1.0.0"
   });
+
+  server.registerTool(
+    "rewrite_evaluate",
+    {
+      title: "Evaluate a proposed rewrite",
+      description: "Statically evaluate proposed text or code. Does not execute, write, or deploy. Passing requires human approval and external tests.",
+      inputSchema: {
+        original: z.string().max(500000),
+        candidate: z.string().max(500000),
+        format: z.enum(["code", "text"]).optional(),
+        criteria: z.array(z.string().max(200)).max(20).optional()
+      }
+    },
+    async ({ original, candidate, format = "code", criteria = [] }) => {
+      try { return output(evaluateRewrite({ original, candidate, format, criteria })); }
+      catch (error) { return output({ error: error instanceof Error ? error.message : "Rewrite evaluation failed" }); }
+    }
+  );
+
+  server.registerTool(
+    "rewrite_policy",
+    {
+      title: "TRUE System rewrite policy",
+      description: "Return guarded rewrite workflow, promotion requirements, and evaluator limitations.",
+      inputSchema: {}
+    },
+    async () => output(rewritePolicy())
+  );
 
   server.registerTool(
     "scripture_lookup",
@@ -354,7 +383,7 @@ app.use("/mcp", async (c, next) => {
 
 app.get("/health", (c) => c.json({
   status: "ok",
-  tools: ["scripture_lookup", "scripture_search", "true_system_status"],
+  tools: ["scripture_lookup", "scripture_search", "true_system_status", "rewrite_evaluate", "rewrite_policy"],
   corpus: fs.existsSync(CORPUS) ? "installed" : "missing",
   true_system_configured: !!process.env.TRUE_SYSTEM_URL,
   auth: AUTH_DISABLED ? "disabled" : "bearer",
