@@ -46,7 +46,7 @@ export function isOAuthAccessTokenValid(token, expectedAudience) {
 const html = (title, body) => `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{font:16px system-ui;background:#f6f6f6;color:#171717;margin:0;padding:24px}.card{max-width:440px;margin:8vh auto;background:white;border-radius:18px;padding:28px;box-shadow:0 8px 36px #0001}input,button{box-sizing:border-box;width:100%;padding:14px;border-radius:10px;font:inherit;margin-top:12px}input{border:1px solid #bbb}button{border:0;background:#111;color:white;font-weight:650}small{color:#666}</style><main class="card"><h2>${title}</h2>${body}</main></html>`;
 
 export function mountOAuth(app, publicBase) {
-  const issuer = publicBase.replace(/\\/$/, "");
+  const issuer = publicBase.replace(/\/$/, "");
   const oauthConfig = {
     issuer,
     authorization_endpoint: issuer + "/authorize",
@@ -89,7 +89,7 @@ export function mountOAuth(app, publicBase) {
     if (!client) return c.text("Unknown OAuth client. Reconnect the Grok connector.", 400);
     if (!client.redirectUris.includes(q.redirect_uri) || q.redirect_uri !== GROK_CALLBACK) return c.text("Invalid redirect URI.", 400);
     if (q.response_type !== "code" || q.code_challenge_method !== "S256" || !/^[A-Za-z0-9_-]{43,128}$/.test(q.code_challenge || "")) return c.text("Authorization Code + PKCE (S256) is required.", 400);
-    if (q.scope && q.scope.split(/\\s+/).some(s => s !== "mcp:read")) return c.text("Unsupported scope.", 400);
+    if (q.scope && q.scope.split(/\s+/).some(s => s !== "mcp:read")) return c.text("Unsupported scope.", 400);
     if (!process.env.MCP_OAUTH_PASSPHRASE) return c.text("OAuth is not enabled yet. Add MCP_OAUTH_PASSPHRASE to the Railway service variables, then redeploy.", 503);
     const form = `<p>Approve read-only access to TRUE System + Scripture?</p><p><small>Grok will be able to look up and search Bible passages. No write actions are exposed.</small></p><form method="post" action="/authorize"><input type="hidden" name="client_id" value="${encodeURIComponent(q.client_id)}"><input type="hidden" name="redirect_uri" value="${encodeURIComponent(q.redirect_uri)}"><input type="hidden" name="state" value="${encodeURIComponent(q.state || "")}"><input type="hidden" name="code_challenge" value="${encodeURIComponent(q.code_challenge)}"><input type="hidden" name="resource" value="${encodeURIComponent(q.resource || issuer + "/mcp")}"><label>Owner approval passphrase</label><input type="password" name="passphrase" autocomplete="current-password" required><button type="submit">Approve Grok connection</button></form>`;
     return c.html(html("Connect Grok to Scripture", form));
