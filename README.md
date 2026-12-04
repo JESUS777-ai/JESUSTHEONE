@@ -7,12 +7,13 @@ Version 1.2.0 adds a guarded adaptive rewrite evaluation layer to the Scripture 
 - `scripture_lookup`: read-only lookup in the bundled WEBU Scripture corpus.
 - `scripture_search`: read-only phrase search in the bundled corpus.
 - `true_system_status`: read-only check of the configured TRUE System security endpoint.
+- `rewrite_propose`: ask the configured OpenAI model for a rewrite candidate and statically evaluate it.
 - `rewrite_evaluate`: statically evaluate a proposed text/code rewrite.
 - `rewrite_policy`: return the rewrite workflow and safety requirements.
 
 ## Rewrite safety model
 
-The rewrite evaluator does **not** generate code, execute candidate code, write files, change model weights, or deploy releases. It checks proposed changes for a small set of risky patterns, new placeholders, empty/no-op candidates, excessive size growth, and missing final newlines.
+The proposal tool can ask a configured OpenAI model to generate a candidate, and the evaluator checks it. Neither tool executes candidate code, writes files, changes model weights, or deploys releases. It checks proposed changes for a small set of risky patterns, new placeholders, empty/no-op candidates, excessive size growth, and missing final newlines.
 
 A passing result means only that a candidate is eligible for human review. It is not proof of correctness or security. Run unit, integration, regression, and security tests; inspect the diff; obtain human approval; and retain a rollback path before promotion.
 
@@ -31,6 +32,8 @@ A passing result means only that a candidate is eligible for human review. It is
 - `MCP_AUTH_DISABLED=true`: local development only; never use in production.
 - `PUBLIC_BASE_URL`: externally reachable service base URL.
 - `TRUE_SYSTEM_URL`: optional URL used by the read-only status tool.
+- `OPENAI_API_KEY`: server-side secret required by `rewrite_propose`.
+- `OPENAI_MODEL`: model identifier enabled for the API key; required by `rewrite_propose`.
 - `PORT`: HTTP listen port.
 
 Never commit credentials or expose bearer tokens in logs or client-side code.
