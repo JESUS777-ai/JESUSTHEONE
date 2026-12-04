@@ -32,3 +32,46 @@ test("policy requires tests and human approval", () => {
 test("rejects unsupported formats", () => {
   assert.throws(() => evaluateRewrite({ original: "a", candidate: "b", format: "binary" }));
 });
+
+import { proposeRewrite } from "../lib/rewrite-proposer.js";
+
+test("requests a candidate and evaluates it without writing or executing it", async () => {
+  let request;
+  const result = await proposeRewrite({
+    source: "export const answer = 1;\n",
+    instruction: "Change the answer to 2",
+    model: "test-model",
+    apiKey: "test-secret",
+    fetchImpl: async (url, options) => {
+      request = { url, options };
+      return { ok: true, json: async () => ({ output_text: "export const answer = 2;\n" }) };
+    },
+  });
+  assert.equal(request.url, "https://api.openai.com/v1/responses");
+  assert.equal(request.options.headers.authorization, "Bearer test-secret");
+  assert.equal(result.candidate, "export const answer = 2;\n");
+  assert.equal(result.evaluation.verdict, "eligible-for-human-review");
+  assert.equal(result.promotion.candidateExecuted, false);
+  assert.equal(result.promotion.filesWritten, false);
+  assert.equal(result.promotion.deployed, false);
+});
+
+test("fails closed when provider credentials or model are missing", async () => {
+  await assert.rejects(
+    proposeRewrite({ source: "x\n", instruction: "Improve it", model: "", apiKey: "" }),
+    /not configured/
+  );
+});
+
+test("does not expose provider response bodies on HTTP errors", async () => {
+  await assert.rejects(
+    proposeRewrite({
+      source: "x\n",
+      instruction: "Improve it",
+      model: "test-model",
+      apiKey: "test-secret",
+      fetchImpl: async () => ({ ok: false, status: 401, text: async () => "secret provider diagnostic" }),
+    }),
+    error => error.message === "AI rewrite provider returned HTTP 401" && !error.message.includes("secret")
+  );
+});
