@@ -8,6 +8,7 @@ import { serve } from "@hono/node-server";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
+import { mountOAuth, isOAuthAccessTokenValid } from "./oauth.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -278,6 +279,7 @@ function createMcpServer() {
 // App
 // ---------------------------------------------------------------------------
 const app = new Hono();
+mountOAuth(app, PUBLIC_BASE);
 
 app.use("*", cors({
   origin: "*",
@@ -290,7 +292,7 @@ app.use("*", cors({
 app.get("/.well-known/oauth-protected-resource", (c) => {
   return c.json({
     resource: `${PUBLIC_BASE}/mcp`,
-    authorization_servers: [],
+    authorization_servers: [PUBLIC_BASE],
     bearer_methods_supported: ["header"],
     resource_name: "TRUE System + Scripture MCP",
     resource_documentation: "https://github.com/psishift-eva/true-system-scripture",
@@ -335,7 +337,7 @@ app.use("/mcp", async (c, next) => {
 
   if (!AUTH_DISABLED) {
     const token = extractBearer(c.req.header("authorization") || "");
-    if (!isValidToken(token)) {
+    if (!isValidToken(token) && !isOAuthAccessTokenValid(token, `${PUBLIC_BASE}/mcp`)) {
       const metadataUrl = `${PUBLIC_BASE}/.well-known/oauth-protected-resource`;
       c.header(
         "WWW-Authenticate",
@@ -361,7 +363,7 @@ app.get("/health", (c) => c.json({
   corpus_verses: CORPUS_ROWS.length,
   version: "1.1.0",
   true_system_configured: !!process.env.TRUE_SYSTEM_URL,
-  auth: AUTH_DISABLED ? "disabled" : "bearer",
+  auth: AUTH_DISABLED ? "disabled" : "bearer+oauth-pkce",
   rate_limit: { ip: RATE_MAX_IP, token: RATE_MAX_TOKEN, burst: RATE_BURST, window_ms: RATE_WINDOW_MS }
 }));
 
