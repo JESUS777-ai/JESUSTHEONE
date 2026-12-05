@@ -249,7 +249,12 @@ function createMcpServer() {
       const timer = setTimeout(() => controller.abort(), 8000);
       try {
         const response = await fetch(`${base.replace(/\/$/, "")}/api/security`, {
-          headers: { accept: "application/json" },
+          headers: {
+            accept: "application/json",
+            ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET
+              ? { "x-vercel-protection-bypass": process.env.VERCEL_AUTOMATION_BYPASS_SECRET }
+              : {})
+          },
           signal: controller.signal
         });
         const body = await response.text();
